@@ -28,28 +28,6 @@ mise run build       # Build frontend into dist/client
 mise run start       # Run production server on :3000
 ```
 
-## Docker Deployment
-
-```bash
-docker compose up -d --build
-```
-
-Or build/run directly:
-
-```bash
-docker build -t watch .
-docker run -d --name watch -p 3000:3000 --restart unless-stopped watch
-```
-
-### GitHub Packages (GHCR)
-
-Pushing to `main` automatically runs tests and publishes a multi-arch (`linux/amd64`, `linux/arm64`) `latest` Docker image to GitHub Container Registry via `.github/workflows/docker-publish.yml`:
-
-```bash
-docker pull ghcr.io/<your-github-username>/<your-repo>:latest
-docker run -d --name watch -p 3000:3000 --restart unless-stopped ghcr.io/<your-github-username>/<your-repo>:latest
-```
-
 ### Reverse Proxy Note (WebSockets)
 
 - **Caddy / Traefik:** WebSockets work automatically.
