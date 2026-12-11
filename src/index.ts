@@ -1,8 +1,7 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-import type { ServerWebSocket } from "bun";
-import type { ClientMessage, ServerMessage } from "../shared/protocol";
-import { sanitizeRoomId } from "../shared/youtube";
+import { serve, type ServerWebSocket } from "bun";
+import index from "./index.html";
+import type { ClientMessage, ServerMessage } from "./shared/protocol";
+import { sanitizeRoomId } from "./shared/youtube";
 import { RoomManager } from "./rooms";
 
 interface SocketData {
@@ -12,21 +11,21 @@ interface SocketData {
 }
 
 const PORT = Number(process.env.PORT ?? 3000);
-const CLIENT_DIST_DIR = path.resolve(process.cwd(), "dist/client");
-const HAS_CLIENT_BUILD = existsSync(path.join(CLIENT_DIST_DIR, "index.html"));
 
-const roomManager = new RoomManager();
+// Preserve active rooms across `bun --hot` reloads in development
+const globalForRooms = globalThis as typeof globalThis & {
+  __watchRoomManager?: RoomManager;
+};
+const roomManager = (globalForRooms.__watchRoomManager ??= new RoomManager());
 
 function encode(msg: ServerMessage): string {
   return JSON.stringify(msg);
 }
 
 async function fetchYouTubeTitle(videoId: string): Promise<string | null> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
   try {
     const url = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`;
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
     if (!res.ok) return null;
     const data = (await res.json()) as { title?: unknown };
     return typeof data.title === "string" && data.title.trim()
@@ -34,8 +33,6 @@ async function fetchYouTubeTitle(videoId: string): Promise<string | null> {
       : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -60,83 +57,61 @@ function tryParseClientMessage(raw: string | Buffer): ClientMessage | null {
   }
 }
 
-async function serveStatic(pathname: string): Promise<Response> {
-  if (!HAS_CLIENT_BUILD) {
-    return new Response(
-      "watch server is running. Start the dev server (`mise run dev`) or build the client (`mise run build`).",
-      { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
-    );
-  }
-
-  const normalized = pathname === "/" ? "/index.html" : pathname;
-  const candidatePath = path.resolve(CLIENT_DIST_DIR, `.${normalized}`);
-
-  if (candidatePath.startsWith(CLIENT_DIST_DIR)) {
-    const file = Bun.file(candidatePath);
-    if (await file.exists()) {
-      const isHashedAsset = pathname.startsWith("/assets/");
-      return new Response(file, {
-        headers: {
-          "cache-control": isHashedAsset
-            ? "public, max-age=31536000, immutable"
-            : "no-cache",
-        },
-      });
-    }
-  }
-
-  return new Response(Bun.file(path.join(CLIENT_DIST_DIR, "index.html")), {
-    headers: { "cache-control": "no-cache" },
-  });
-}
-
-const server = Bun.serve<SocketData>({
+const server = serve({
   port: PORT,
   hostname: "0.0.0.0",
-  async fetch(req, bunServer) {
-    const url = new URL(req.url);
 
-    if (req.method === "GET" && url.pathname === "/api/health") {
-      return Response.json({
-        ok: true,
-        rooms: roomManager.roomCount,
-        uptimeSeconds: Math.floor(process.uptime()),
-      });
-    }
+  routes: {
+    // Serve index.html and bundled frontend assets for all SPA routes
+    "/*": index,
 
-    // List active rooms
-    if (req.method === "GET" && url.pathname === "/api/rooms") {
-      return Response.json({ rooms: roomManager.listRooms() });
-    }
+    "/api/health": {
+      GET() {
+        return Response.json({
+          ok: true,
+          rooms: roomManager.roomCount,
+          uptimeSeconds: Math.floor(process.uptime()),
+        });
+      },
+    },
 
-    // Create room
-    if (req.method === "POST" && url.pathname === "/api/rooms") {
-      let body: { roomId?: string } = {};
-      try {
-        const text = await req.text();
-        if (text) body = JSON.parse(text) as typeof body;
-      } catch {
-        return Response.json({ error: "Invalid JSON body" }, { status: 400 });
-      }
-
-      let preferredId: string | undefined;
-      if (body.roomId && body.roomId.trim()) {
-        const sanitized = sanitizeRoomId(body.roomId);
-        if (!sanitized) {
-          return Response.json(
-            { error: "Room name must be 2–32 letters, numbers, hyphens, or underscores." },
-            { status: 400 },
-          );
+    "/api/rooms": {
+      GET() {
+        return Response.json({ rooms: roomManager.listRooms() });
+      },
+      async POST(req) {
+        let body: { roomId?: string } = {};
+        try {
+          const text = await req.text();
+          if (text) body = JSON.parse(text) as typeof body;
+        } catch {
+          return Response.json({ error: "Invalid JSON body" }, { status: 400 });
         }
-        preferredId = sanitized;
-      }
 
-      const room = roomManager.createRoom(preferredId);
-      return Response.json({ roomId: room.id }, { status: 201 });
-    }
+        let preferredId: string | undefined;
+        if (body.roomId && body.roomId.trim()) {
+          const sanitized = sanitizeRoomId(body.roomId);
+          if (!sanitized) {
+            return Response.json(
+              {
+                error:
+                  "Room name must be 2–32 letters, numbers, hyphens, or underscores.",
+              },
+              { status: 400 },
+            );
+          }
+          preferredId = sanitized;
+        }
 
-    // WebSocket upgrade
-    if (url.pathname === "/ws") {
+        const room = roomManager.createRoom(preferredId);
+        return Response.json({ roomId: room.id }, { status: 201 });
+      },
+    },
+
+    "/api/*": () => Response.json({ error: "Not Found" }, { status: 404 }),
+
+    "/ws": (req, bunServer) => {
+      const url = new URL(req.url);
       const rawRoomId = url.searchParams.get("room") ?? "";
       const roomId = sanitizeRoomId(rawRoomId);
       if (!roomId) {
@@ -153,16 +128,11 @@ const server = Bun.serve<SocketData>({
 
       if (upgraded) return undefined;
       return new Response("WebSocket upgrade failed", { status: 426 });
-    }
-
-    if (req.method === "GET" || req.method === "HEAD") {
-      return serveStatic(url.pathname);
-    }
-
-    return new Response("Not Found", { status: 404 });
+    },
   },
 
   websocket: {
+    data: {} as SocketData,
     idleTimeout: 120,
     maxPayloadLength: 16 * 1024,
 
@@ -312,8 +282,11 @@ const server = Bun.serve<SocketData>({
       });
     },
   },
+
+  development: process.env.NODE_ENV !== "production" && {
+    hmr: true,
+    console: true,
+  },
 });
 
-console.log(
-  `[watch] Server listening on http://0.0.0.0:${server.port} (${HAS_CLIENT_BUILD ? "static build" : "dev mode"})`,
-);
+console.log(`[watch] Server listening on ${server.url}`);

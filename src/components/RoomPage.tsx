@@ -8,8 +8,8 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { parseYouTubeInput } from "../../shared/youtube";
-import { useRoomSocket } from "../hooks/useRoomSocket";
+import { parseYouTubeInput } from "@/shared/youtube";
+import { useRoomSocket } from "@/hooks/useRoomSocket";
 import { ControlBar } from "./ControlBar";
 import {
   type PlayerTelemetry,

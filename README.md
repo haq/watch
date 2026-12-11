@@ -4,8 +4,8 @@ Minimal, self-hosted synced YouTube watch rooms for videos and live streams — 
 
 ## Stack
 
-- **Runtime & Server:** [Bun](https://bun.sh) native HTTP + WebSockets (`Bun.serve`) — in-memory rooms, no database
-- **Frontend:** React 19, Vite, Tailwind CSS v4, TypeScript
+- **Runtime, Server & Bundler:** [Bun](https://bun.com) full-stack `Bun.serve` (native routing, HTML imports, HMR, WebSockets, `Bun.build`, `bun check`, `bun:test`) — in-memory rooms, no database
+- **Frontend:** React 19, Tailwind CSS v4 (`bun-plugin-tailwind`), TypeScript
 - **Toolchain:** Managed via `mise.toml`
 
 ## Local Development
@@ -13,19 +13,18 @@ Minimal, self-hosted synced YouTube watch rooms for videos and live streams — 
 ```bash
 mise install
 bun install
-mise run dev
+bun dev
 ```
 
-- Frontend (Vite): `http://localhost:5173`
-- Backend API & WebSocket server: `http://localhost:3000`
+- Full-stack app, API & WebSocket server: `http://localhost:3000`
 
 ### Other commands
 
 ```bash
-mise run typecheck   # TypeScript check
+bun check            # TypeScript check (native Bun typechecker)
 bun test             # Run unit tests
-mise run build       # Build frontend into dist/client
-mise run start       # Run production server on :3000
+bun run build        # Bundle server + frontend into dist/
+bun start            # Run production server on :3000
 ```
 
 ### Reverse Proxy Note (WebSockets)

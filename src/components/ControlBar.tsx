@@ -8,8 +8,8 @@ import {
   RotateCcw,
   RotateCw,
 } from "lucide-react";
-import { PLAYBACK_RATES, type PlaybackState } from "../../shared/protocol";
-import { formatTime } from "../../shared/youtube";
+import { PLAYBACK_RATES, type PlaybackState } from "@/shared/protocol";
+import { formatTime } from "@/shared/youtube";
 import type { PlayerTelemetry } from "./YouTubePlayer";
 
 interface ControlBarProps {

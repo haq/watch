@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowRight, Play, Plus, RefreshCw, Users } from "lucide-react";
-import type { RoomSummary } from "../../shared/protocol";
+import type { RoomSummary } from "@/shared/protocol";
 
 interface HomePageProps {
   onEnterRoom: (roomId: string) => void;

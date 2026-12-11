@@ -7,9 +7,9 @@ import {
   useState,
 } from "react";
 import { Play, Radio, Tv2, Volume2 } from "lucide-react";
-import type { PlaybackState } from "../../shared/protocol";
-import { computeExpectedTime } from "../../shared/youtube";
-import type { PlaybackUpdateEvent } from "../hooks/useRoomSocket";
+import type { PlaybackState } from "@/shared/protocol";
+import { computeExpectedTime } from "@/shared/youtube";
+import type { PlaybackUpdateEvent } from "@/hooks/useRoomSocket";
 
 // Minimal ambient typing for the YouTube IFrame Player API
 interface YTPlayerInstance {

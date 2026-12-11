@@ -5,7 +5,7 @@ import type {
   PlaybackAction,
   PlaybackState,
   ServerMessage,
-} from "../../shared/protocol";
+} from "@/shared/protocol";
 
 export type ConnectionStatus = "connecting" | "connected" | "reconnecting" | "error";
 

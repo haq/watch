@@ -4,12 +4,12 @@ import type {
   PlaybackState,
   RoomSnapshot,
   RoomSummary,
-} from "../shared/protocol";
+} from "./shared/protocol";
 import {
   clampPlaybackRate,
   computeExpectedTime,
   isValidVideoId,
-} from "../shared/youtube";
+} from "./shared/youtube";
 
 const ROOM_CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 const EMPTY_ROOM_TTL_MS = 10 * 60 * 1000;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { sanitizeRoomId } from "../shared/youtube";
+import { sanitizeRoomId } from "./shared/youtube";
 import { HomePage } from "./components/HomePage";
 import { RoomPage } from "./components/RoomPage";
 

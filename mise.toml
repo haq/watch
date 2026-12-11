@@ -2,17 +2,21 @@
 bun = "1.4"
 
 [tasks.dev]
-description = "Run Bun backend and Vite frontend in development"
-run = "bun run dev"
+description = "Run full-stack Bun dev server with HMR"
+run = "bun dev"
 
 [tasks.build]
-description = "Build frontend bundle for production"
+description = "Build production server and frontend bundle into dist/"
 run = "bun run build"
 
 [tasks.start]
 description = "Run production server"
-run = "bun run start"
+run = "bun start"
 
 [tasks.typecheck]
 description = "Type-check frontend and server"
-run = "bun run typecheck"
+run = "bun check"
+
+[tasks.test]
+description = "Run unit tests"
+run = "bun test"
