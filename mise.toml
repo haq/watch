@@ -1,0 +1,18 @@
+[tools]
+bun = "1.4"
+
+[tasks.dev]
+description = "Run Bun backend and Vite frontend in development"
+run = "bun run dev"
+
+[tasks.build]
+description = "Build frontend bundle for production"
+run = "bun run build"
+
+[tasks.start]
+description = "Run production server"
+run = "bun run start"
+
+[tasks.typecheck]
+description = "Type-check frontend and server"
+run = "bun run typecheck"
